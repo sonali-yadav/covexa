@@ -2,7 +2,7 @@ import json, os
 from covexa.core.grounded import answer_from_policy
 import logging
 
-
+# eval checking
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 fid = os.environ["COVEXA_SAMPLE_POLICY_FILE_ID"]
