@@ -10,7 +10,7 @@ from covexa.core.grounded import answer_from_policy
 
 
 SYSTEM = "You are Covexa, a helpful insurance assistant. Be concise."
-MAX_QUESTION_CHARS = 500
+
 
 load_dotenv()
 
@@ -28,8 +28,8 @@ def policy_answer(request):
     q = request.GET.get("q", "").strip()
     if not q:
         return JsonResponse({"error": "Please type a question"}, status=400)
-    if len(q) > MAX_QUESTION_CHARS:
-        return JsonResponse({"error": f"Questions must be under {MAX_QUESTION_CHARS} characters"}, status=400)
+    if len(q) > int(os.getenv("MAX_QUESTION_CHARS", 500)):
+        return JsonResponse({"error": f"Questions must be under {os.getenv("MAX_QUESTION_CHARS")} characters"}, status=400)
     try:
         ans = answer_from_policy(os.environ["COVEXA_SAMPLE_POLICY_FILE_ID"], q, title="Motor policy CVX-2026-0042")
     except LLMTemporaryError:

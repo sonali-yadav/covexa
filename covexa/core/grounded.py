@@ -1,8 +1,8 @@
 import logging, os
 from dataclasses import dataclass, field
 from covexa.core.llm import client, _call, FILES_BETA, MODEL_SMART
-from enum import StrEnum
 from dotenv import load_dotenv
+from covexa.core.enums import StopReason, AnswerStatus
 
 
 load_dotenv()
@@ -19,13 +19,6 @@ cover from general wording. If the document is silent on the specific item,
 reply NOT_FOUND.
 -For questions with many items, list the 5 most important, then say how many more 
 there are and offer to list them."""
-
-
-class Status(StrEnum):
-    ANSWERED = "answered"
-    NOT_FOUND = "not_found"
-    UNGROUNDED = "ungrounded"
-    TRUNCATED = "truncated"
 
 
 @dataclass
@@ -69,10 +62,11 @@ def answer_from_policy(file_id: str, question: str, *, title="Policy Document") 
     text = "".join(parts).strip()
 
     # layer 3: deterministic check which won't trust the model's wording
-    if response.stop_reason in ("max_tokens", "model_context_window_exceeded"):
-        return GroundedAnswer(Status.TRUNCATED, text=text, citations=cites)
+    stop = StopReason.parse(response.stop_reason)
+    if stop and stop.is_truncated:
+        return GroundedAnswer(AnswerStatus.TRUNCATED, text=text, citations=cites)
     if text.startswith(NOT_FOUND):
-        return GroundedAnswer(Status.NOT_FOUND, text)
+        return GroundedAnswer(AnswerStatus.NOT_FOUND, text)
     if not cites:
-        return GroundedAnswer(Status.UNGROUNDED, text)
-    return GroundedAnswer(Status.ANSWERED, text, cites)
+        return GroundedAnswer(AnswerStatus.UNGROUNDED, text)
+    return GroundedAnswer(AnswerStatus.ANSWERED, text, cites)

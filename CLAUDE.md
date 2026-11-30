@@ -51,3 +51,4 @@ python samples/make_policy.py     # regenerates samples/motor_policy.pdf (fictio
 ## Environment
 - covexa is installed editable (`pip install -e .`). Import as `from covexa.core...` from anywhere; never use sys.path hacks.
 
+- Fixed string sets (stop reasons, statuses, intents) live in covexa/core/enums.py as StrEnum. Never hand-type them inline.

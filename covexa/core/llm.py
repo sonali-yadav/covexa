@@ -5,6 +5,7 @@ from pathlib import Path
 import anthropic
 import os
 from covexa.core.exceptions import LLMTemporaryError, _call, _classify
+from covexa.core.enums import StopReason
 from dotenv import load_dotenv
 
 
@@ -28,7 +29,8 @@ class LLMResult:
 
     @property
     def truncated(self) -> bool:
-        return self.stop_reason in ("max_tokens", "model_context_window_exceeded")
+        stop = StopReason.parse(self.stop_reason)
+        return bool(stop and stop.is_truncated)
 
 
 def _to_result(response, started: float) -> LLMResult:
