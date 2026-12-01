@@ -22,7 +22,7 @@ def get_policy(policy_number: str):
     p = _POLICIES.get(policy_number)
     if not p:
         return _err("not_found", hint="Tell the customer no policy matches and ask them to recheck the number.")
-    # Response shaping: only what the assistant needs. No phone, no internal risk score.
+    # Response shaping
     return {k: p[k] for k in ("status", "vehicle", "idv_inr", "deductible_inr", "add_ons")}, False
 
 
@@ -36,7 +36,7 @@ def get_claim_status(claim_id: str):
 def request_address_change(policy_number: str, new_address: str):
     if policy_number not in _POLICIES:
         return _err("not_found")
-    # Write action: never applied directly. A human approves later (enforced by a hook on Day 12).
+    # Write action: never applied directly, pending request generated
     return {"status": "pending_approval", "request_id": f"REQ-{uuid.uuid4().hex[:6].upper()}",
             "message": "A Covexa adjuster will confirm within 1 working day."}, False
 
