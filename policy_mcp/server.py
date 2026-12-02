@@ -48,5 +48,5 @@ def explain_policy(policy_number: str) -> str:
 
 
 if __name__ == "__main__":
-    mcp.run()  # stdio by default
-    # mcp.run(transport="streamable-http")  # serves at http://localhost:8000/mcp
+    # mcp.run()  # stdio by default
+    mcp.run(transport="streamable-http")  # serves at http://localhost:8000/mcp
