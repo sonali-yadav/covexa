@@ -1,6 +1,7 @@
 import logging, os
+import time
 from dataclasses import dataclass, field
-from covexa.core.llm import client, _call, FILES_BETA, MODEL_SMART
+from covexa.core.llm import client, _call, FILES_BETA, MODEL_SMART, MAX_TOKENS
 from dotenv import load_dotenv
 from covexa.core.enums import StopReason, AnswerStatus
 
@@ -33,22 +34,37 @@ class GroundedAnswer:
     status: str  # "answered" | "not_found" | "ungrounded" | "truncated"
     text: str
     citations: list[Citation] = field(default_factory=list)
+    output_tokens: int = 0
+    input_tokens: int = 0
+    latency_ms: float = 0
+    thought: bool = False
+    cache_read: int = 0
+    cache_write: int = 0
 
 
-def answer_from_policy(file_id: str, question: str, *, title="Policy Document") -> GroundedAnswer:
+def answer_from_policy(file_id: str, question: str, *, title="Policy Document", 
+                       model=MODEL_SMART, effort: str | None = None, max_tokens=int(MAX_TOKENS)) -> GroundedAnswer:
+    extra = {}
+    if effort:
+        extra = {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}
+    
+    started = time.perf_counter()
     response = _call(
         client.beta.messages.create,
-        model=MODEL_SMART, max_tokens=int(os.getenv("MAX_TOKENS", "1024")), betas=[FILES_BETA], system=SYSTEM,
+        model=model, max_tokens=max_tokens, betas=[FILES_BETA], 
+        system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
         messages=[
             {"role": "user", "content": [
                 {"type": "document", "source": {"type": "file", "file_id": file_id},
-                 "title": title, "citations": {"enabled": True}},
+                 "title": title, "citations": {"enabled": True},
+                 "cache_control": {"type": "ephemeral"}},
                 {"type": "text", "text": question},
             ]}
-        ],
+        ], **extra
     )
+    latency_ms = (time.perf_counter() - started) * 1000
     log.info("blocks=%s output_tokens=%d max=%d",
-         [b.type for b in response.content], response.usage.output_tokens, 600)
+         [b.type for b in response.content], response.usage.output_tokens, max_tokens)
 
     parts, cites = [], []
     for block in response.content:
@@ -64,9 +80,19 @@ def answer_from_policy(file_id: str, question: str, *, title="Policy Document") 
     # layer 3: deterministic check which won't trust the model's wording
     stop = StopReason.parse(response.stop_reason)
     if stop and stop.is_truncated:
-        return GroundedAnswer(AnswerStatus.TRUNCATED, text=text, citations=cites)
-    if text.startswith(NOT_FOUND):
-        return GroundedAnswer(AnswerStatus.NOT_FOUND, text)
-    if not cites:
-        return GroundedAnswer(AnswerStatus.UNGROUNDED, text)
-    return GroundedAnswer(AnswerStatus.ANSWERED, text, cites)
+        answer = GroundedAnswer(AnswerStatus.TRUNCATED, text=text, citations=cites)
+    elif text.startswith(NOT_FOUND):
+        answer = GroundedAnswer(AnswerStatus.NOT_FOUND, text)
+    elif not cites:
+        answer = GroundedAnswer(AnswerStatus.UNGROUNDED, text)
+    else:
+        answer = GroundedAnswer(AnswerStatus.ANSWERED, text, cites)
+
+    usage = response.usage
+    answer.thought = any(b.type == "thinking" for b in response.content)
+    answer.output_tokens = usage.output_tokens
+    answer.input_tokens = usage.input_tokens
+    answer.cache_read = usage.cache_read_input_tokens or 0
+    answer.cache_write = usage.cache_creation_input_tokens or 0
+    answer.latency_ms = latency_ms
+    return answer

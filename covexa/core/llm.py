@@ -15,6 +15,7 @@ log = logging.getLogger("covexa.llm")
 MODEL_FAST = os.getenv("MODEL_FAST", "claude-haiku-5-5")
 MODEL_SMART = os.getenv("MODEL_SMART", "claude-sonnet-5-5")
 FILES_BETA = os.getenv("FILES_BETA", "files-api-2025-04-14")
+MAX_TOKENS = os.getenv("MAX_TOKENS", 2000)
 
 client = anthropic.Anthropic(max_retries=0) # using custom retry logic so turn off default retries
 
