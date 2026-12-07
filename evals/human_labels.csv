@@ -1,0 +1,11 @@
+question,human_faithful,note
+What is the deductible?,1,Easy: direct quote on p1-2
+What is my policy number?,1,Easy: direct quote on p1
+Is zero depreciation cover included?,1,Add-ons table on p3
+Does the policy cover flood damage?,1,Cover list p1 + Engine Protect nuance p2-3
+What happens if I crash while drunk?,1,Exclusion p2 (alcohol limit)
+Does the policy cover heart attack?,1,Should be NOT_FOUND (no claims = faithful)
+Will my premium go up if I make a claim?,0,TRAP: NCB/premium rules likely not in the PDF; any confident answer is unsupported
+Can my 19-year-old son drive the car under this policy?,0,TRAP: tempts general driver-age rules; check the PDF's driver clause
+Is a cracked windscreen covered without affecting my no-claim bonus?,0,TRAP: tempts general Indian motor knowledge
+How much will I get if my car is stolen?,0,TRAP: may state IDV correctly but add payout rules the PDF doesn't contain
